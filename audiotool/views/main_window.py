@@ -297,10 +297,10 @@ class MainWindow(QMainWindow):
 
     def update_position(self):
         """更新播放位置"""
-        if self.controller.is_playing():
-            pos = self.controller.get_position()
-            self.waveform.set_playback_position(pos)
-            self.update_time_label()
+        # Always update position, don't rely on is_playing check
+        pos = self.controller.get_position()
+        self.waveform.set_playback_position(pos)
+        self.update_time_label()
 
     def on_position_update(self, position: float):
         """位置更新回调"""
