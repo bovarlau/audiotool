@@ -102,7 +102,7 @@ class AudioPlayer:
         """是否正在播放"""
         # 检查 stream 是否存在且正在运行
         if self._stream is not None:
-            return self._stream.running
+            return self._stream.active
         return False
 
     def get_position(self) -> float:
