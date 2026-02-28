@@ -100,7 +100,10 @@ class AudioPlayer:
 
     def is_playing(self) -> bool:
         """是否正在播放"""
-        return self._is_playing
+        # 检查 stream 是否存在且正在运行
+        if self._stream is not None:
+            return self._stream.running
+        return False
 
     def get_position(self) -> float:
         """获取当前播放位置(秒)"""
