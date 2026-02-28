@@ -1,4 +1,5 @@
 import numpy as np
+import audioop
 from scipy.io import wavfile
 from audiotool.models.audio import AudioData
 
@@ -12,27 +13,13 @@ def mu_law_decode(data: np.ndarray) -> np.ndarray:
     Returns:
         解码后的 PCM 数据 (float32, -1 到 1)
     """
-    MU = 255.0
-    BIAS = 128.0
+    # 使用 audioop.ulaw2lin 进行标准 G.711 mu-law 解码
+    raw_bytes = data.tobytes()
+    # 解码为 16-bit linear PCM
+    decoded_16bit = audioop.ulaw2lin(raw_bytes, 2)
+    decoded = np.frombuffer(decoded_16bit, dtype=np.int16).astype(np.float32) / 32768.0
 
-    # 转换为 float
-    data = data.astype(np.float32)
-
-    # mu-Law 解码公式
-    # 将 0-255 映射到 -132 到 132
-    data = data - BIAS
-
-    # 应用解码
-    result = np.where(
-        np.abs(data) < BIAS,
-        data / (1.0 + MU) * BIAS,
-        np.sign(data) * (1.0 + MU) * (np.exp(np.abs(data) / BIAS * np.log(1.0 + MU)) - 1.0)
-    )
-
-    # 归一化到 -1 到 1
-    result = result / (2.0 ** 15)
-
-    return result.astype(np.float32)
+    return decoded.astype(np.float32)
 
 
 class AudioIO:
