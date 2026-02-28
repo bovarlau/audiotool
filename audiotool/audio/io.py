@@ -3,6 +3,38 @@ from scipy.io import wavfile
 from audiotool.models.audio import AudioData
 
 
+def mu_law_decode(data: np.ndarray) -> np.ndarray:
+    """mu-Law 解码 (PCMU -> PCM)
+
+    Args:
+        data: mu-Law 编码的数据 (uint8)
+
+    Returns:
+        解码后的 PCM 数据 (float32, -1 到 1)
+    """
+    MU = 255.0
+    BIAS = 128.0
+
+    # 转换为 float
+    data = data.astype(np.float32)
+
+    # mu-Law 解码公式
+    # 将 0-255 映射到 -132 到 132
+    data = data - BIAS
+
+    # 应用解码
+    result = np.where(
+        np.abs(data) < BIAS,
+        data / (1.0 + MU) * BIAS,
+        np.sign(data) * (1.0 + MU) * (np.exp(np.abs(data) / BIAS * np.log(1.0 + MU)) - 1.0)
+    )
+
+    # 归一化到 -1 到 1
+    result = result / (2.0 ** 15)
+
+    return result.astype(np.float32)
+
+
 class AudioIO:
     """音频文件读写"""
 
@@ -46,9 +78,29 @@ class AudioIO:
         wavfile.write(path, audio.sample_rate, data)
 
     @staticmethod
-    def load_pcm(path: str, sample_rate: int, channels: int, dtype: np.dtype) -> AudioData:
-        """加载 PCM 文件"""
+    def load_pcm(path: str, sample_rate: int, channels: int, dtype: np.dtype, is_mu_law: bool = False) -> AudioData:
+        """加载 PCM 文件
+
+        Args:
+            path: 文件路径
+            sample_rate: 采样率
+            channels: 声道数
+            dtype: 采样精度
+            is_mu_law: 是否为 mu-Law 编码 (PCMU)
+        """
         data = np.fromfile(path, dtype=dtype)
+
+        # mu-Law 解码
+        if is_mu_law:
+            data = mu_law_decode(data)
+            # 重塑为 (samples, channels)
+            if channels > 1:
+                expected_len = (len(data) // channels) * channels
+                data = data[:expected_len]
+                data = data.reshape(-1, channels)
+            else:
+                data = data.reshape(-1, 1)
+            return AudioData(data=data, sample_rate=sample_rate, channels=channels, dtype=data.dtype)
 
         # 重塑为 (samples, channels)
         if channels > 1:

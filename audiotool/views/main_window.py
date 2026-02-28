@@ -234,9 +234,9 @@ class MainWindow(QMainWindow):
         if path:
             dialog = PCMParamsDialog(self)
             if dialog.exec():
-                sample_rate, channels, dtype = dialog.get_params()
+                sample_rate, channels, dtype, is_mu_law = dialog.get_params()
                 try:
-                    audio = AudioIO.load_pcm(path, sample_rate, channels, dtype)
+                    audio = AudioIO.load_pcm(path, sample_rate, channels, dtype, is_mu_law)
                     self.controller.load_audio(audio)
                     self.waveform.set_audio_data(self.controller.audio_data)
                     self.controller.set_position_callback(self.on_position_update)
